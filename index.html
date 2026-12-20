@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ff4f00">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Belege">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Belege</title>
+<meta name="description" content="Belege-Scanner fürs Handy: Rechnungen fotografieren, automatisch zuschneiden und als PDF mit festem Namensschema speichern. Betrag, Datum, Firma und Mehrwertsteuer werden ausgelesen und in einer Liste mit Quartalsfilter gezeigt. Export als ZIP mit PDFs und CSV-Übersicht, ähnlich einem Dokumentenscanner mit Buchhaltungsliste.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1f2124);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#5d6168,#9a9fa7);--line:light-dark(#d3d5d9,#2e3135);--acc:#ff4f00;--acc2:light-dark(#c43c00,#ff7a3d);--ok:light-dark(#1f7a3a,#58c47a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--card);font-weight:500}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.acc{background:var(--acc);color:#fff}
+.ghost{background:transparent;border:1px solid var(--line)}
+input,select,textarea{font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px;width:100%}
+textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:14px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 16px 8px;max-width:760px;margin:0 auto}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:600;letter-spacing:-.02em}
+.pill{display:inline-block;font-size:13px;color:var(--mute);margin-top:4px}
+.icon{width:44px;padding:0;display:grid;place-items:center;background:transparent}
+.icon svg{width:24px;height:24px}
+.read{background:var(--card);border-radius:18px;padding:16px;margin:8px 0 12px}
+.per{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.per select{width:auto;min-width:0;flex:0 0 auto}
+.seg{display:flex;background:var(--bg);border-radius:12px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{background:transparent;min-height:38px;padding:0 12px;border-radius:9px;font-size:15px;flex:1}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.big{margin:18px 0 6px}
+.big b{display:block;font-size:44px;line-height:1.05;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.big small{color:var(--mute);font-size:14px}
+.scale{display:flex;gap:6px;align-items:flex-end;height:74px;margin:14px 0 4px;border-bottom:2px solid var(--ink)}
+.scale div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:3px}
+.scale i{display:block;width:100%;background:var(--ink);border-radius:4px 4px 0 0;min-height:2px}
+.scale div.cur i{background:var(--acc)}
+.scale span{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mlabels{display:flex;gap:6px}.mlabels span{flex:1;text-align:center;font-size:13px;color:var(--mute)}
+.cats{margin-top:14px;display:grid;gap:6px}
+.cat{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.cat em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat u{display:block;height:8px;background:var(--line);border-radius:4px;text-decoration:none}
+.cat u s{display:block;height:100%;background:var(--acc);border-radius:4px}
+.cat b{font-weight:500;font-variant-numeric:tabular-nums}
+.wide{width:100%;margin-top:14px}
+.filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:8px}
+.filters .seg{grid-column:1/-1}
+.mon{font-size:13px;color:var(--mute);margin:18px 4px 6px;font-weight:500}
+.item{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:6px;width:100%;text-align:start;min-height:72px}
+.item img,.item .ph{width:52px;height:52px;object-fit:cover;border-radius:8px;background:var(--bg)}
+.item .t{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .s{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .a{text-align:end;font-variant-numeric:tabular-nums;font-weight:500}
+.item .a small{display:block;font-size:12px;font-weight:400;color:var(--acc2)}
+.item .a small.ok{color:var(--ok)}
+.empty{text-align:center;color:var(--mute);padding:40px 16px}
+.empty b{display:block;color:var(--ink);font-size:20px;font-weight:500;margin-bottom:6px}
+.fab{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;background:linear-gradient(transparent,var(--bg) 35%);z-index:5}
+.fab button{min-height:56px;border-radius:16px;font-size:17px;box-shadow:0 4px 18px rgb(0 0 0/.18)}
+.fab .acc{flex:1;max-width:420px}
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column}
+.sheet[hidden]{display:none}
+.sheet.dark{background:#0d0e10;color:#eceef0;--card:#1f2124;--line:#33363b;--ink:#eceef0;--bg:#0d0e10}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;border-bottom:1px solid var(--line)}
+.bar b{font-weight:500;text-align:center;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.body{flex:1;overflow:auto;padding:16px 16px calc(32px + env(safe-area-inset-bottom))}
+.body>*{max-width:640px;margin-inline:auto}
+.stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;padding:28px;touch-action:none;overflow:hidden}
+.frame{position:relative}
+.frame canvas#cv{display:block;width:100%;height:100%}
+.frame svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.h{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;touch-action:none;display:grid;place-items:center;cursor:grab}
+.h::after{content:"";width:20px;height:20px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 1px 6px rgb(0 0 0/.5)}
+#loupe{position:absolute;width:120px;height:120px;border-radius:50%;border:3px solid #fff;pointer-events:none;box-shadow:0 2px 12px rgb(0 0 0/.6);background:#000}
+.ctools{display:flex;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom));justify-content:center;flex-wrap:wrap}
+.ctools button{background:#26292d;color:#eceef0}
+.prev{background:var(--card);border-radius:14px;padding:10px;display:flex;justify-content:center}
+.prev img{max-width:100%;max-height:44vh;border-radius:6px;display:block}
+.ai{font-size:14px;color:var(--mute);margin:10px 4px;display:flex;gap:8px;align-items:center}
+.ai.on::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid var(--acc);border-right-color:transparent;animation:spin 1s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(1turn)}}
+.fname{background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 14px;font-weight:500;word-break:break-all;margin:10px 0}
+.fname small{display:block;font-weight:400;opacity:.7;font-size:13px}
+.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
+.form label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.form .full{grid-column:1/-1}
+.warn{background:light-dark(#fff1e8,#3a2216);color:var(--acc2);border-radius:12px;padding:10px 14px;font-size:14px}
+.rowb{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.rowb button{flex:1}
+.danger{color:#d62b1f;background:transparent;border:1px solid currentColor}
+.opt{display:flex;gap:12px;align-items:center;min-height:44px;font-size:15px}
+.opt input{width:22px;height:22px;min-height:0;accent-color:var(--acc);flex:none}
+.card{background:var(--card);border-radius:14px;padding:14px 16px;margin:12px auto}
+.card h3{margin:0 0 6px;font-size:17px;font-weight:600}
+.card p{margin:6px 0;font-size:14px;color:var(--mute)}
+.stack{display:grid;gap:10px}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;z-index:40;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);font-size:15px;box-shadow:0 6px 20px rgb(0 0 0/.25)}
+#toast[hidden]{display:none}
+#toast button{background:transparent;color:var(--acc);min-height:36px;padding:0 6px}
+#busy{position:fixed;inset:0;z-index:50;background:rgb(0 0 0/.55);display:grid;place-items:center;color:#fff}
+#busy[hidden]{display:none}
+#busy div{background:#1f2124;padding:18px 22px;border-radius:14px;display:flex;gap:12px;align-items:center}
+#busy div::before{content:"";width:20px;height:20px;border-radius:50%;border:3px solid var(--acc);border-right-color:transparent;animation:spin 1s linear infinite}
+#ask{position:fixed;inset:0;z-index:45;background:rgb(0 0 0/.5);display:grid;place-items:center;padding:16px}
+#ask[hidden]{display:none}
+#ask>div{background:var(--card);border-radius:16px;padding:18px;max-width:380px;width:100%}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><h1>Belege</h1><span class="pill" id="store">Lade…</span></div>
+  <button class="icon" id="openSet" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+<div class="wrap">
+  <div class="card" id="inst" hidden><h3>Als App installieren</h3><p id="instT"></p><div class="rowb" style="margin-top:8px"><button class="acc" id="instB" hidden>Installieren</button><button class="ghost" id="instX">Später</button></div></div>
+  <section class="read">
+    <div class="per">
+      <select id="year" aria-label="Jahr"></select>
+      <div class="seg" id="qs" style="flex:1"><button data-q="1">Q1</button><button data-q="2">Q2</button><button data-q="3">Q3</button><button data-q="4">Q4</button><button data-q="0">Jahr</button></div>
+    </div>
+    <div class="big"><b id="sumGross">0,00 €</b><small id="sumSub">Keine Belege</small></div>
+    <div class="scale" id="scale"></div>
+    <div class="mlabels" id="mlabels"></div>
+    <div class="cats" id="cats"></div>
+    <button class="acc wide" id="openExp">Exportieren &amp; senden</button>
+  </section>
+  <div class="filters">
+    <input id="q" type="search" placeholder="Suchen: Firma, Notiz, Nr." aria-label="Suchen">
+    <select id="fcat" aria-label="Kategorie"></select>
+    <div class="seg" id="fs"><button data-f="all">Alle</button><button data-f="new">Neu</button><button data-f="done">Exportiert</button></div>
+  </div>
+  <main id="list"></main>
+</div>
+<div class="fab">
+  <button class="ghost" id="btnGal" style="background:var(--card)">Galerie</button>
+  <button class="acc" id="btnCam">Beleg fotografieren</button>
+</div>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="gal" accept="image/*" multiple hidden>
+
+<div class="sheet dark" id="crop" hidden>
+  <div class="bar"><button class="ghost" id="cropBack">Verwerfen</button><b id="cropTitle">Ecken anpassen</b><button class="acc" id="cropNext">Weiter</button></div>
+  <div class="stage" id="stage"><div class="frame" id="frame"><canvas id="cv"></canvas><svg id="ov"><polygon id="poly" fill="rgba(255,79,0,.14)" stroke="#ff4f00" stroke-width="2"/></svg><div class="h" data-i="0"></div><div class="h" data-i="1"></div><div class="h" data-i="2"></div><div class="h" data-i="3"></div><canvas id="loupe" width="240" height="240" hidden></canvas></div></div>
+  <div class="ctools"><button id="cropAuto">Automatisch</button><button id="cropFull">Ganzes Bild</button><button id="cropRot">Drehen</button></div>
+</div>
+
+<div class="sheet" id="edit" hidden>
+  <div class="bar"><button class="ghost" id="edBack">Abbrechen</button><b id="edTitle">Neuer Beleg</b><button class="acc" id="edSave">Speichern</button></div>
+  <div class="body">
+    <div class="prev"><img id="edImg" alt="Beleg"></div>
+    <div class="seg" id="edFilter" style="margin-top:10px"><button data-m="doc">Dokument</button><button data-m="bw">Schwarz-weiß</button><button data-m="orig">Original</button></div>
+    <p class="ai" id="edAi"></p>
+    <div class="fname" id="edName"></div>
+    <p class="warn" id="edDup" hidden></p>
+    <form class="form" id="edForm" autocomplete="off">
+      <label class="full">Firma<input name="vendor"></label>
+      <label>Kürzel im Dateinamen<input name="label" placeholder="z. B. Gastro, Druck, Post"></label>
+      <label>Belegdatum<input name="date" type="date"></label>
+      <label>Betrag brutto<input name="gross" inputmode="decimal" placeholder="0,00"></label>
+      <label>Kategorie<select name="category"></select></label>
+      <label>MwSt 19 %<input name="vat19" inputmode="decimal" placeholder="–"></label>
+      <label>MwSt 7 %<input name="vat7" inputmode="decimal" placeholder="–"></label>
+      <label>Netto<input name="net" inputmode="decimal" placeholder="wird berechnet"></label>
+      <label>Zahlart<select name="payment"></select></label>
+      <label>Rechnungsnr.<input name="invoiceNo"></label>
+      <label>Währung<input name="currency" maxlength="3"></label>
+      <label class="full gas">Anlass der Bewirtung<input name="occasion" placeholder="z. B. Projektbesprechung"></label>
+      <label class="full gas">Bewirtete Personen<input name="guests" placeholder="Namen, Firma"></label>
+      <label class="full">Notiz<input name="note"></label>
+    </form>
+    <div class="rowb" id="edActs" hidden><button class="ghost" id="edShare">PDF teilen</button><button class="ghost" id="edPdf">PDF speichern</button><button class="ghost" id="edReset">Als neu markieren</button><button class="danger" id="edDel">Löschen</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="exp" hidden>
+  <div class="bar"><button class="ghost" id="exBack">Zurück</button><b>Export</b><span style="width:72px"></span></div>
+  <div class="body">
+    <div class="card"><h3 id="exHead">Q4 2026</h3><p id="exInfo"></p></div>
+    <div class="card stack">
+      <label class="opt"><input type="checkbox" id="exNew">Nur noch nicht exportierte Belege</label>
+      <label class="opt"><input type="checkbox" id="exCsv" checked>Übersicht als CSV (Excel) beilegen</label>
+      <label class="opt"><input type="checkbox" id="exAll">Zusätzlich alle Belege in einer PDF</label>
+      <label class="opt"><input type="checkbox" id="exMark" checked>Danach als exportiert markieren</label>
+    </div>
+    <button class="acc wide" id="exShare">Senden: Mail, WhatsApp, Drive …</button>
+    <p class="ai" id="exShareInfo" style="margin:8px 4px 0"></p>
+    <div class="rowb"><button class="ghost" id="exZip">ZIP herunterladen</button><button class="ghost" id="exPdf">Sammel-PDF</button><button class="ghost" id="exCsvB">Nur CSV</button></div>
+    <div class="card"><h3>An feste E-Mail-Adresse</h3>
+      <p id="exMailInfo"></p>
+      <div class="rowb"><button class="ghost" id="exMail">E-Mail vorbereiten</button><button class="ghost" id="exCopy">Adresse kopieren</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="set" hidden>
+  <div class="bar"><button class="ghost" id="setBack">Zurück</button><b>Einstellungen</b><button class="acc" id="setSave">Sichern</button></div>
+  <div class="body">
+    <div class="card stack"><h3>Empfänger für den Versand</h3>
+      <label class="stack" style="gap:4px">E-Mail (z. B. Steuerbüro)<input id="sEmail" type="email" placeholder="name@steuerbuero.de"></label>
+      <label class="stack" style="gap:4px">Betreff ({zeitraum} wird ersetzt)<input id="sSubj"></label>
+    </div>
+    <div class="card stack"><h3>Namensregeln</h3>
+      <p>Eine Regel pro Zeile: Suchwörter, dann <b>=&gt;</b> und das Kürzel. Trifft ein Wort auf Firma oder Geschäftsart zu, wird das Kürzel verwendet. Sonst schlägt Claude ein kurzes Firmenkürzel vor.</p>
+      <textarea id="sRules" spellcheck="false"></textarea>
+    </div>
+    <div class="card stack"><h3>Standard-Bildmodus</h3>
+      <div class="seg" id="sMode"><button data-m="doc">Dokument</button><button data-m="bw">Schwarz-weiß</button><button data-m="orig">Original</button></div>
+    </div>
+    <div class="card stack"><h3>Automatisches Auslesen</h3>
+      <p>Ohne Einstellung liest die App den Beleg per Texterkennung direkt auf dem Handy aus: kostenlos und offline, aber nicht immer treffsicher. Deutlich genauer ist es mit einem eigenen Claude-API-Schlüssel (console.anthropic.com, ca. 1–3 Cent pro Beleg). Der Schlüssel bleibt nur auf diesem Gerät und wird nicht in Sicherungen übernommen. Das Foto geht dann zur Auswertung an Anthropic.</p>
+      <label class="stack" style="gap:4px">Claude-API-Schlüssel (optional)<input id="sKey" type="password" autocomplete="off" placeholder="sk-ant-…"></label>
+    </div>
+    <div class="card stack"><h3>Datensicherung</h3>
+      <p>Belege liegen nur auf diesem Gerät. Sichere sie regelmäßig, z. B. in iCloud Drive oder Google Drive. So kannst du sie auch auf ein neues Handy übernehmen.</p>
+      <div class="rowb" style="margin-top:4px"><button class="ghost" id="bkOut">Sicherung erstellen</button><button class="ghost" id="bkIn">Sicherung laden</button></div>
+      <input type="file" id="bkFile" accept=".json,application/json" hidden>
+    </div>
+    <div class="card"><h3>Status</h3><p id="sStat"></p></div>
+  </div>
+</div>
+
+<div id="ask" hidden><div><p id="askT" style="margin:0 0 16px"></p><div class="rowb" style="margin:0"><button class="ghost" id="askNo">Abbrechen</button><button class="acc" id="askYes">OK</button></div></div></div>
+<div id="busy" hidden><div id="busyT">Bitte warten…</div></div>
+<div id="toast" hidden><span id="toastT"></span><button id="toastB" hidden></button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS=['Bewirtung','Büromaterial','Druck & Werbung','Porto & Versand','Reisekosten','Fahrzeug & Tanken','Software & Abos','Telefon & Internet','Hardware & Technik','Fortbildung','Miete & Nebenkosten','Versicherung','Gebühren','Sonstiges'];
+const PAY=['','Bar','EC-Karte','Kreditkarte','Überweisung','PayPal','Lastschrift','Sonstiges'];
+const MON=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+const DEF_RULES='restaurant, café, cafe, bistro, bar, pizzeria, trattoria, imbiss, gaststätte, wirtshaus, brauhaus, konditorei, starbucks => Gastro\ndruckerei, copyshop, print, flyeralarm, saxoprint, wir-machen-druck => Druck';
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const NOW=new Date();
+let recs=[],settings={email:'',subject:'Belege {zeitraum}',rules:DEF_RULES,mode:'doc'};
+let period={y:NOW.getFullYear(),q:Math.floor(NOW.getMonth()/3)+1},view={f:'all',search:'',cat:''};
+let S=null;
+
+/* ---------- helpers ---------- */
+const pn=v=>{if(v==null||v==='')return null;if(typeof v==='number')return isFinite(v)?Math.round(v*100)/100:null;v=String(v).replace(/[^\d,.\-]/g,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');const n=parseFloat(v);return isFinite(n)?Math.round(n*100)/100:null};
+const nIn=n=>n==null?'':n.toFixed(2).replace('.',',');
+const eur=(n,c)=>{try{return new Intl.NumberFormat('de-DE',{style:'currency',currency:c||'EUR'}).format(n||0)}catch(e){return nIn(n||0)+' '+(c||'')}};
+const deDate=s=>s&&/^\d{4}-\d\d-\d\d$/.test(s)?s.slice(8)+'.'+s.slice(5,7)+'.'+s.slice(0,4):'';
+const ddmmyy=s=>s&&/^\d{4}-\d\d-\d\d$/.test(s)?s.slice(8)+s.slice(5,7)+s.slice(2,4):'000000';
+const net=r=>r.net!=null?r.net:(r.gross!=null?Math.round((r.gross-(r.vat19||0)-(r.vat7||0))*100)/100:null);
+const vat=r=>(r.vat19||0)+(r.vat7||0);
+const qOf=r=>r.date?Math.floor((+r.date.slice(5,7)-1)/3)+1:0;
+const yOf=r=>r.date?+r.date.slice(0,4):0;
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const ctx=c=>c.getContext('2d',{willReadFrequently:true});
+const toBlob=(c,q)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const cleanLabel=s=>{s=String(s||'').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/Ä/g,'Ae').replace(/Ö/g,'Oe').replace(/Ü/g,'Ue').replace(/ß/g,'ss').normalize('NFKD').replace(/[̀-ͯ]/g,'');return s.split(/[^A-Za-z0-9]+/).filter(Boolean).map(p=>p[0].toUpperCase()+p.slice(1)).join('').slice(0,24)};
+function ruleLabel(text){
+  text=' '+String(text||'').toLowerCase()+' ';
+  for(const line of String(settings.rules||'').split('\n')){
+    const [k,l]=line.split('=>');if(!l||!l.trim())continue;
+    for(let w of k.split(',')){w=w.trim().toLowerCase();if(!w)continue;
+      const re=new RegExp('(^|[^a-zäöüß0-9])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+(w.length<5?'([^a-zäöüß0-9]|$)':''));
+      if(re.test(text))return l.trim()}
+  }
+  return null;
+}
+function makeName(label,date,selfId){const base='Re-'+(cleanLabel(label)||'Beleg')+'-'+ddmmyy(date);let n=base,i=2;while(recs.some(r=>r.id!==selfId&&r.fname===n+'.pdf'))n=base+'-'+i++;return n+'.pdf'}
+
+/* ---------- ui primitives ---------- */
+let tT=0,tCb=null;
+function toast(msg,btn,cb,ms=4500){$('#toastT').textContent=msg;const b=$('#toastB');b.hidden=!btn;b.textContent=btn||'';tCb=cb||null;$('#toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>{$('#toast').hidden=true;tCb=null},ms)}
+$('#toastB').onclick=()=>{const f=tCb;tCb=null;$('#toast').hidden=true;f&&f()};
+function busy(t){$('#busy').hidden=!t;if(t)$('#busyT').textContent=t}
+function ask(t,yes='OK'){return new Promise(res=>{$('#askT').textContent=t;$('#askYes').textContent=yes;$('#ask').hidden=false;const done=v=>{$('#ask').hidden=true;res(v)};$('#askYes').onclick=()=>done(true);$('#askNo').onclick=()=>done(false)})}
+const show=(id,on)=>{$(id).hidden=!on;document.body.style.overflow=$$('.sheet').some(s=>!s.hidden)?'hidden':''};
+function segSet(el,attr,val){for(const b of el.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset[attr]===String(val)))}
+
+/* ---------- local storage (IndexedDB) ---------- */
+let idb=null,apiKey='';
+const idbOpen=()=>new Promise((res,rej)=>{const r=indexedDB.open('belege-app',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('recs',{keyPath:'id'});d.createObjectStore('files');d.createObjectStore('kv')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const tx=(st,mode,fn)=>new Promise((res,rej)=>{const t=idb.transaction(st,mode);const q=fn(t.objectStore(st));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)});
+const urlCache={};
+async function initStore(){
+  try{idb=await idbOpen()}catch(e){idb=null}
+  S={local:true};
+  if(idb){try{recs=await tx('recs','readonly',s=>s.getAll())||[];const st=await tx('kv','readonly',s=>s.get('settings'));if(st)settings={...settings,...st};apiKey=await tx('kv','readonly',s=>s.get('apiKey'))||''}catch(e){}}
+  try{if(navigator.storage&&navigator.storage.persist)S.persist=await navigator.storage.persist()}catch(e){}
+  storeLabel();render();
+}
+function storeLabel(){$('#store').textContent=idb?(recs.length+(recs.length===1?' Beleg':' Belege')+' auf diesem Gerät'):'Speicher nicht verfügbar – privater Modus?'}
+const plain=o=>JSON.parse(JSON.stringify(o));
+async function saveRec(r){r=plain(r);const i=recs.findIndex(x=>x.id===r.id);if(i>=0)recs[i]=r;else recs.push(r);storeLabel();render();if(idb)await tx('recs','readwrite',s=>s.put(r))}
+async function delRec(r){recs=recs.filter(x=>x.id!==r.id);storeLabel();render();if(idb)await tx('recs','readwrite',s=>s.delete(r.id))}
+async function saveSettings(){if(idb){await tx('kv','readwrite',s=>s.put(plain(settings),'settings'));await tx('kv','readwrite',s=>s.put(apiKey,'apiKey'))}}
+async function putFile(blob){if(!idb)throw new Error('Kein Speicher verfügbar');const id=rid();await tx('files','readwrite',s=>s.put(blob,id));return{k:'l',id}}
+async function getFile(ref){if(!ref||!idb)return null;try{return(await tx('files','readonly',s=>s.get(ref.id)))||null}catch(e){return null}}
+async function fileURL(ref){if(!ref)return '';if(urlCache[ref.id])return urlCache[ref.id];const b=await getFile(ref);return b?(urlCache[ref.id]=URL.createObjectURL(b)):''}
+async function delFile(ref){try{if(ref&&idb)await tx('files','readwrite',s=>s.delete(ref.id))}catch(e){}}
+
+/* ---------- image: load, detect, warp, enhance ---------- */
+async function loadImage(file){
+  let src;
+  try{src=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){src=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}
+  const w=src.width||src.naturalWidth,h=src.height||src.naturalHeight,s=Math.min(1,2400/Math.max(w,h));
+  const c=mk(Math.round(w*s),Math.round(h*s));c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c;
+}
+function blur(a,w,h){const t=new Float32Array(a.length),o=new Float32Array(a.length);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;t[i]=(a[i-(x>0)]+a[i]+a[i+(x<w-1)])/3}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;o[i]=(t[i-(y>0)*w]+t[i]+t[i+(y<h-1)*w])/3}return o}
+function morph(m,w,h,r,dil){const t=new Uint8Array(m.length),o=new Uint8Array(m.length),v=dil?1:0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let f=!v;for(let k=-r;k<=r&&f===!v;k++){const xx=x+k;if(xx<0||xx>=w)continue;if(m[y*w+xx]===v)f=v}t[y*w+x]=f?1:0}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let f=!v;for(let k=-r;k<=r&&f===!v;k++){const yy=y+k;if(yy<0||yy>=h)continue;if(t[yy*w+x]===v)f=v}o[y*w+x]=f?1:0}return o}
+function otsu(a){const hst=new Float64Array(256);for(const v of a)hst[Math.max(0,Math.min(255,v|0))]++;let sum=0;for(let i=0;i<256;i++)sum+=i*hst[i];let sB=0,wB=0,best=0,th=128;const n=a.length;for(let i=0;i<256;i++){wB+=hst[i];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=i*hst[i];const mB=sB/wB,mF=(sum-sB)/wF,b=wB*wF*(mB-mF)**2;if(b>best){best=b;th=i}}return th}
+function components(m,w,h){
+  const n=w*h,lab=new Int32Array(n),areas=[0],st=new Int32Array(n);let L=0;
+  for(let i=0;i<n;i++){if(!m[i]||lab[i])continue;L++;let sp=0,a=0;st[sp++]=i;lab[i]=L;
+    while(sp){const p=st[--sp];a++;const x=p%w,y=(p-x)/w;
+      if(x>0&&m[p-1]&&!lab[p-1]){lab[p-1]=L;st[sp++]=p-1}if(x<w-1&&m[p+1]&&!lab[p+1]){lab[p+1]=L;st[sp++]=p+1}
+      if(y>0&&m[p-w]&&!lab[p-w]){lab[p-w]=L;st[sp++]=p-w}if(y<h-1&&m[p+w]&&!lab[p+w]){lab[p+w]=L;st[sp++]=p+w}}
+    areas.push(a)}
+  const top=areas.map((a,i)=>[a,i]).slice(1).filter(x=>x[0]>n*.04).sort((a,b)=>b[0]-a[0]).slice(0,3);
+  return top.map(([area,l])=>{const pts=[];for(let y=0;y<h;y++){let mn=-1,mx=-1;for(let x=0;x<w;x++)if(lab[y*w+x]===l){if(mn<0)mn=x;mx=x}if(mn>=0){pts.push({x:mn,y},{x:mx+1,y},{x:mn,y:y+1},{x:mx+1,y:y+1})}}return{area,pts}});
+}
+function hull(p){p=p.slice().sort((a,b)=>a.x-b.x||a.y-b.y);const cr=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x);const lo=[],up=[];
+  for(const q of p){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}
+  for(let i=p.length-1;i>=0;i--){const q=p[i];while(up.length>1&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q)}
+  lo.pop();up.pop();return lo.concat(up)}
+const area=p=>{let s=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];s+=a.x*b.y-b.x*a.y}return Math.abs(s)/2};
+function reduceTo4(p){p=p.slice();while(p.length>4){let mi=0,ma=Infinity;for(let i=0;i<p.length;i++){const a=p[(i-1+p.length)%p.length],b=p[i],c=p[(i+1)%p.length],ar=Math.abs((b.x-a.x)*(c.y-a.y)-(c.x-a.x)*(b.y-a.y));if(ar<ma){ma=ar;mi=i}}p.splice(mi,1)}return p.length===4?p:null}
+function order(q){const cx=q.reduce((s,p)=>s+p.x,0)/4,cy=q.reduce((s,p)=>s+p.y,0)/4;q=q.slice().sort((a,b)=>Math.atan2(a.y-cy,a.x-cx)-Math.atan2(b.y-cy,b.x-cx));let k=0;q.forEach((p,i)=>{if(p.x+p.y<q[k].x+q[k].y)k=i});return q.slice(k).concat(q.slice(0,k))}
+function angOk(q){for(let i=0;i<4;i++){const a=q[(i+3)%4],b=q[i],c=q[(i+1)%4],v1={x:a.x-b.x,y:a.y-b.y},v2={x:c.x-b.x,y:c.y-b.y},cs=(v1.x*v2.x+v1.y*v2.y)/(Math.hypot(v1.x,v1.y)*Math.hypot(v2.x,v2.y)),deg=Math.acos(Math.max(-1,Math.min(1,cs)))*180/Math.PI;if(deg<50||deg>130)return false}return true}
+function detectQuad(c){
+  const s=Math.min(1,320/Math.max(c.width,c.height)),w=Math.max(8,Math.round(c.width*s)),h=Math.max(8,Math.round(c.height*s)),n=w*h;
+  const t=mk(w,h),x=ctx(t);x.drawImage(c,0,0,w,h);const d=x.getImageData(0,0,w,h).data;
+  const Lm=new Float32Array(n),Sc=new Float32Array(n);
+  for(let i=0;i<n;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);Lm[i]=.299*r+.587*g+.114*b;Sc[i]=Lm[i]-.8*(mx-mn)}
+  const cands=[];
+  // A: helles, farbarmes Papier vor dunklerem Hintergrund
+  const Sb=blur(blur(Sc,w,h),w,h),th=otsu(Sb);let m=new Uint8Array(n);for(let i=0;i<n;i++)m[i]=Sb[i]>th?1:0;
+  m=morph(morph(m,w,h,2,0),w,h,2,1);m=morph(morph(m,w,h,4,1),w,h,4,0);
+  cands.push(...components(m,w,h));
+  // B: geschlossene Kante (Papier auf hellem/unruhigem Grund)
+  const B=blur(blur(Lm,w,h),w,h),G=new Float32Array(n);
+  for(let y=1;y<h-1;y++)for(let xx=1;xx<w-1;xx++){const i=y*w+xx,gx=B[i-w+1]+2*B[i+1]+B[i+w+1]-B[i-w-1]-2*B[i-1]-B[i+w-1],gy=B[i+w-1]+2*B[i+w]+B[i+w+1]-B[i-w-1]-2*B[i-w]-B[i-w+1];G[i]=Math.abs(gx)+Math.abs(gy)}
+  const srt=Float32Array.from(G).sort(),thr=Math.max(20,srt[Math.floor(n*.86)]);let e=new Uint8Array(n);for(let i=0;i<n;i++)e[i]=G[i]>thr?1:0;e=morph(e,w,h,1,1);
+  const reach=new Uint8Array(n),st=new Int32Array(n);let sp=0;const push=i=>{if(!e[i]&&!reach[i]){reach[i]=1;st[sp++]=i}};
+  for(let xx=0;xx<w;xx++){push(xx);push((h-1)*w+xx)}for(let y=0;y<h;y++){push(y*w);push(y*w+w-1)}
+  while(sp){const p=st[--sp],px=p%w,py=(p-px)/w;if(px>0)push(p-1);if(px<w-1)push(p+1);if(py>0)push(p-w);if(py<h-1)push(p+w)}
+  const m2=new Uint8Array(n);for(let i=0;i<n;i++)m2[i]=reach[i]?0:1;
+  cands.push(...components(morph(m2,w,h,1,0),w,h).map(c=>({...c,edge:1})));
+  let best=null,bs=0;
+  for(const cp of cands){const hl=hull(cp.pts);if(hl.length<4)continue;const q=reduceTo4(hl);if(!q)continue;const aq=area(q),ah=area(hl),fr=aq/n;
+    if(fr<.07||fr>.99)continue;const oq=order(q);if(!angOk(oq))continue;
+    let sc=Math.min(1,cp.area/aq)*(aq/ah);if(fr>.93)sc*=.75;if(cp.edge)sc*=1.04;
+    if(sc>bs){bs=sc;best=oq}}
+  if(!best||bs<.6)return null;
+  return best.map(p=>({x:Math.max(0,Math.min(c.width,p.x/s)),y:Math.max(0,Math.min(c.height,p.y/s))}));
+}
+const fullQuad=(c,m=0)=>[{x:m*c.width,y:m*c.height},{x:c.width*(1-m),y:m*c.height},{x:c.width*(1-m),y:c.height*(1-m)},{x:m*c.width,y:c.height*(1-m)}];
+function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];for(let r=i+1;r<n;r++){const f=A[r][i]/A[i][i];for(let c=i;c<n;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i]}}const x=new Array(n);for(let i=n-1;i>=0;i--){let s=b[i];for(let c=i+1;c<n;c++)s-=A[i][c]*x[c];x[i]=s/A[i][i]}return x}
+function warp(c,q){
+  const dd=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);let W=Math.max(dd(q[0],q[1]),dd(q[3],q[2])),H=Math.max(dd(q[0],q[3]),dd(q[1],q[2]));
+  const s=Math.min(1,2000/Math.max(W,H));W=Math.max(16,Math.round(W*s));H=Math.max(16,Math.round(H*s));
+  const dst=[{x:0,y:0},{x:W,y:0},{x:W,y:H},{x:0,y:H}],A=[],b=[];
+  for(let i=0;i<4;i++){const X=dst[i].x,Y=dst[i].y,u=q[i].x,v=q[i].y;A.push([X,Y,1,0,0,0,-u*X,-u*Y]);b.push(u);A.push([0,0,0,X,Y,1,-v*X,-v*Y]);b.push(v)}
+  const hm=solve(A,b),sw=c.width,sh=c.height,sd=ctx(c).getImageData(0,0,sw,sh).data;
+  const o=mk(W,H),ox=o.getContext('2d'),od=ox.createImageData(W,H),D=od.data;
+  for(let y=0;y<H;y++){const Y=y+.5;for(let x=0;x<W;x++){const X=x+.5,z=hm[6]*X+hm[7]*Y+1;let u=(hm[0]*X+hm[1]*Y+hm[2])/z-.5,v=(hm[3]*X+hm[4]*Y+hm[5])/z-.5;
+    let x0=Math.floor(u),y0=Math.floor(v),fx=u-x0,fy=v-y0;if(x0<0){x0=0;fx=0}else if(x0>sw-2){x0=sw-2;fx=1}if(y0<0){y0=0;fy=0}else if(y0>sh-2){y0=sh-2;fy=1}
+    const i0=(y0*sw+x0)*4,i1=i0+4,i2=i0+sw*4,i3=i2+4,j=(y*W+x)*4;
+    for(let k=0;k<3;k++)D[j+k]=(sd[i0+k]*(1-fx)+sd[i1+k]*fx)*(1-fy)+(sd[i2+k]*(1-fx)+sd[i3+k]*fx)*fy;D[j+3]=255}}
+  ox.putImageData(od,0,0);return o;
+}
+function enhance(c,mode){
+  if(mode==='orig')return c;
+  const W=c.width,H=c.height,o=mk(W,H),x=ctx(o);x.drawImage(c,0,0);const im=x.getImageData(0,0,W,H),d=im.data;
+  const sw=Math.max(4,Math.round(W/24)),sh=Math.max(4,Math.round(H/24)),sm=mk(sw,sh),sx=ctx(sm);sx.drawImage(c,0,0,sw,sh);
+  const si=sx.getImageData(0,0,sw,sh),a=si.data,cp=new Uint8ClampedArray(a);
+  for(let y=0;y<sh;y++)for(let xx=0;xx<sw;xx++){const j=(y*sw+xx)*4;for(let k=0;k<3;k++){let m=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const yy=Math.min(sh-1,Math.max(0,y+dy)),x2=Math.min(sw-1,Math.max(0,xx+dx));m=Math.max(m,cp[(yy*sw+x2)*4+k])}a[j+k]=m}}
+  sx.putImageData(si,0,0);const bg=mk(W,H),bx=ctx(bg);bx.imageSmoothingQuality='high';bx.drawImage(sm,0,0,W,H);const b=bx.getImageData(0,0,W,H).data;
+  for(let i=0;i<d.length;i+=4){
+    if(mode==='bw'){const g=.299*d[i]+.587*d[i+1]+.114*d[i+2],bv=Math.max(1,.299*b[i]+.587*b[i+1]+.114*b[i+2]);let v=g/bv*255;v=v>215?255:v<120?(v<70?0:(v-70)*1.2):60+(v-120)*2;d[i]=d[i+1]=d[i+2]=Math.max(0,Math.min(255,v))}
+    else for(let k=0;k<3;k++){let v=d[i+k]/Math.max(1,b[i+k])*255;v=255-(255-Math.min(255,v))*1.45;d[i+k]=v}
+  }
+  x.putImageData(im,0,0);return o;
+}
+function scaleTo(c,max){const s=Math.min(1,max/Math.max(c.width,c.height));if(s===1)return c;const o=mk(Math.round(c.width*s),Math.round(c.height*s));o.getContext('2d').drawImage(c,0,0,o.width,o.height);return o}
+
+/* ---------- PDF + ZIP + CSV ---------- */
+async function makePDF(pages){
+  const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+  const add=x=>{const u=typeof x==='string'?enc.encode(x):x;parts.push(u);len+=u.length};
+  const obj=(i,s)=>{offs[i]=len;add(i+' 0 obj\n'+s)};
+  add('%PDF-1.4\n%âãÏÓ\n');
+  const n=pages.length;
+  obj(1,'<</Type/Catalog/Pages 2 0 R>>\nendobj\n');
+  obj(2,'<</Type/Pages/Kids['+pages.map((_,k)=>(3+3*k)+' 0 R').join(' ')+']/Count '+n+'>>\nendobj\n');
+  for(let k=0;k<n;k++){const p=pages[k],PW=595.28,PH=+(PW*p.h/p.w).toFixed(2),bytes=new Uint8Array(await p.blob.arrayBuffer()),cs='q '+PW+' 0 0 '+PH+' 0 0 cm /Im0 Do Q';
+    obj(3+3*k,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 '+PW+' '+PH+']/Resources<</XObject<</Im0 '+(5+3*k)+' 0 R>>>>/Contents '+(4+3*k)+' 0 R>>\nendobj\n');
+    obj(4+3*k,'<</Length '+cs.length+'>>\nstream\n'+cs+'\nendstream\nendobj\n');
+    obj(5+3*k,'<</Type/XObject/Subtype/Image/Width '+p.w+'/Height '+p.h+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+bytes.length+'>>\nstream\n');add(bytes);add('\nendstream\nendobj\n')}
+  const total=3+3*n,xr=len;let xs='xref\n0 '+total+'\n0000000000 65535 f \n';for(let i=1;i<total;i++)xs+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  add(xs+'trailer\n<</Size '+total+'/Root 1 0 R>>\nstartxref\n'+xr+'\n%%EOF\n');
+  return new Blob(parts,{type:'application/pdf'});
+}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=~0;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(~c)>>>0};
+async function makeZip(files){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;const d=new Date(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  for(const f of files){const data=new Uint8Array(await f.blob.arrayBuffer()),nm=enc.encode(f.name),c=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(10,tm,true);h.setUint16(12,dt,true);h.setUint32(14,c,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);
+    parts.push(h.buffer,nm,data);
+    const e=new DataView(new ArrayBuffer(46));e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint16(8,0x0800,true);e.setUint16(12,tm,true);e.setUint16(14,dt,true);e.setUint32(16,c,true);e.setUint32(20,data.length,true);e.setUint32(24,data.length,true);e.setUint16(28,nm.length,true);e.setUint32(42,off,true);
+    cen.push(e.buffer,nm);off+=30+nm.length+data.length}
+  const cs=cen.reduce((a,b)=>a+b.byteLength,0),z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUint16(8,files.length,true);z.setUint16(10,files.length,true);z.setUint32(12,cs,true);z.setUint32(16,off,true);
+  return new Blob([...parts,...cen,z.buffer],{type:'application/zip'});
+}
+function csv(list){
+  const f=n=>n==null?'':n.toFixed(2).replace('.',','),q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
+  const rows=[['Datei','Datum','Firma','Kürzel','Kategorie','Brutto','Netto','MwSt 19 %','MwSt 7 %','Währung','Rechnungsnr.','Zahlart','Anlass','Bewirtete Personen','Notiz']];
+  for(const r of list)rows.push([r.fname,deDate(r.date),r.vendor,r.label,r.category,f(r.gross),f(net(r)),f(r.vat19),f(r.vat7),r.currency||'EUR',r.invoiceNo,r.payment,r.occasion,r.guests,r.note]);
+  const eurs=list.filter(r=>(r.currency||'EUR')==='EUR');
+  rows.push([]);rows.push(['Summe (EUR)','','','','',f(eurs.reduce((s,r)=>s+(r.gross||0),0)),f(eurs.reduce((s,r)=>s+(net(r)||0),0)),f(eurs.reduce((s,r)=>s+(r.vat19||0),0)),f(eurs.reduce((s,r)=>s+(r.vat7||0),0))]);
+  return '﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n');
+}
+async function recPdf(r){return await getFile(r.pdf)||(await getFile(r.img).then(b=>b?makePDF([{blob:b,w:r.w,h:r.h}]):null))}
+async function sammel(list){const pages=[];for(const r of list){const b=await getFile(r.img);if(b)pages.push({blob:b,w:r.w,h:r.h})}return pages.length?makePDF(pages):null}
+async function saveFile(name,blob){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return true;
+}
+const canShareFiles=fs=>{try{return !!(navigator.canShare&&navigator.canShare({files:fs}))}catch(e){return false}};
+async function shareFiles(files,title,text){
+  const fs=files.map(f=>new File([f.blob],f.name,{type:f.blob.type||'application/octet-stream'}));
+  if(!canShareFiles(fs))return 'unsupported';
+  try{await navigator.share({files:fs,title,text});return 'ok'}catch(e){return e&&e.name==='AbortError'?'abort':'error'}
+}
+
+/* ---------- Auslesen: Claude-API (optional) oder Texterkennung auf dem Gerät ---------- */
+const PROMPT='Du liest einen fotografierten Beleg (Rechnung oder Kassenbon) für die Buchhaltung eines deutschen Selbstständigen. Antworte NUR mit JSON genau in dieser Form, ohne weiteren Text:\n'+
+  '{"ist_beleg":true,"firma":"","art":"","kuerzel":"","kategorie":"","datum":"JJJJ-MM-TT","brutto":0.0,"netto":null,"mwst19":null,"mwst7":null,"waehrung":"EUR","rechnungsnr":"","zahlart":"","notiz":""}\n'+
+  'Regeln:\n- firma: Name des Ausstellers (Verkäufer), nicht des Kunden.\n- art: Art des Geschäfts in 1–2 Wörtern (z. B. Restaurant, Café, Druckerei, Tankstelle, Post, Onlineshop, Baumarkt).\n'+
+  '- kuerzel (für den Dateinamen): Restaurants, Cafés, Bars, Imbisse, Bäckereien mit Verzehr, Essenslieferdienste → "Gastro". Druckereien, Copyshops, Online-Druckereien → "Druck". Sonst der kurze Markenname ohne Rechtsform, möglichst ein Wort (Deutsche Post → "Post", Amazon EU S.à r.l. → "Amazon", Aral Tankstelle → "Aral", Deutsche Bahn → "Bahn").\n'+
+  '- kategorie: genau eine aus '+JSON.stringify(CATS)+'.\n- datum: Rechnungs- bzw. Belegdatum (nicht Liefer- oder Fälligkeitsdatum); unbekannt → null.\n'+
+  '- brutto: zu zahlender Gesamtbetrag inkl. MwSt als Zahl mit Punkt.\n- mwst19 / mwst7: ausgewiesener Steuerbetrag je Satz (Zahl), sonst null. netto: ausgewiesene Nettosumme, sonst null.\n'+
+  '- zahlart: eine aus '+JSON.stringify(PAY.filter(Boolean))+' oder "".\n- notiz: höchstens 8 Wörter, was gekauft wurde.\n- Nicht lesbare Werte: null. Nichts erfinden. Ist kein Beleg zu sehen: "ist_beleg": false.';
+let AnthropicMod=null;
+async function claudeRead(c){
+  if(!AnthropicMod)AnthropicMod=(await import('./vendor/anthropic.mjs')).default;
+  const Anthropic=AnthropicMod,client=new Anthropic({apiKey,dangerouslyAllowBrowser:true});
+  const b64=scaleTo(c,1568).toDataURL('image/jpeg',.85).split(',')[1];
+  try{
+    const msg=await client.beta.messages.create({
+      model:'claude-opus-5-5',max_tokens:4000,output_config:{effort:'low'},
+      betas:['server-side-fallback-2026-07-01'],fallbacks:'default',
+      messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},{type:'text',text:PROMPT}]}]});
+    if(msg.stop_reason==='refusal')return{err:'refusal'};
+    const t=msg.content.filter(b=>b.type==='text').map(b=>b.text).join('');const i=t.indexOf('{'),j=t.lastIndexOf('}');
+    if(i<0||j<i)return{err:'parse'};return{v:JSON.parse(t.slice(i,j+1)),src:'claude'};
+  }catch(e){
+    if(e instanceof Anthropic.AuthenticationError||e instanceof Anthropic.PermissionDeniedError)return{err:'key'};
+    if(e instanceof Anthropic.RateLimitError)return{err:'rate_limited'};
+    if(e instanceof Anthropic.APIConnectionError)return{err:'offline'};
+    if(e instanceof Anthropic.APIError)return{err:'api',msg:e.message};
+    return{err:'error'};
+  }
+}
+let tessWorker=null;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+async function ocrRead(c,onp){
+  if(!window.Tesseract)await loadScript('vendor/tesseract/tesseract.min.js');
+  if(!tessWorker){const u=x=>new URL(x,location.href).href;
+    tessWorker=await Tesseract.createWorker('deu',1,{workerPath:u('vendor/tesseract/worker.min.js'),corePath:u('vendor/tesseract/core'),langPath:u('vendor/tesseract/lang'),gzip:true,
+      logger:m=>{if(onp&&m&&m.status)onp(m.status,m.progress)}})}
+  const img=scaleTo(enhance(c,'bw'),2000);
+  const {data}=await tessWorker.recognize(img);
+  return{v:parseReceipt(data.text||''),src:'ocr'};
+}
+const AMT=/(?<![\d,.])-?\d{1,3}(?:[.\s]\d{3})*[.,]\d{2}(?![\d])/g;
+function amts(line){return (line.match(AMT)||[]).map(pn).filter(n=>n!=null&&Math.abs(n)<1e6)}
+function parseReceipt(text){
+  const lines=text.split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean),low=text.toLowerCase(),out={ist_beleg:true,waehrung:'EUR'};
+  // Datum
+  const cands=[],now=new Date();
+  for(const m of text.matchAll(/\b(\d{1,2})\s?[.\/-]\s?(\d{1,2})\s?[.\/-]\s?(20\d{2}|\d{2})\b/g)){let[_,d,mo,y]=m;y=y.length===2?'20'+y:y;cands.push([+y,+mo,+d])}
+  for(const m of text.matchAll(/\b(20\d{2})-(\d{2})-(\d{2})\b/g))cands.push([+m[1],+m[2],+m[3]]);
+  const ok=cands.find(([y,mo,d])=>mo>=1&&mo<=12&&d>=1&&d<=31&&y>=2000&&new Date(y,mo-1,d)<=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1));
+  if(ok)out.datum=ok[0]+'-'+pad(ok[1])+'-'+pad(ok[2]);
+  // Gesamtbetrag
+  const TOT=/(summe|gesamt|total|zu zahlen|zahlbetrag|endbetrag|rechnungsbetrag|betrag|bar\b|ec[- ]?karte|girocard|kartenzahlung)/i,NOT=/(netto|mwst|ust|steuer|r[üu]ckgeld|gegeben|zwischen|rabatt|pfand)/i;
+  let tot=[];lines.forEach((l,i)=>{if(TOT.test(l)&&!NOT.test(l)){let a=amts(l);if(!a.length&&lines[i+1])a=amts(lines[i+1]);tot.push(...a)}});
+  const all=lines.flatMap(amts).filter(n=>n>0);
+  out.brutto=tot.length?Math.max(...tot):(all.length?Math.max(...all):null);
+  // MwSt
+  for(const l of lines){if(!/(mwst|ust|steuer|mehrwert|\b[ab]\s?=?\s?\d)/i.test(l))continue;const r=/\b19[.,]?0?0?\s?%/.test(l)?19:/\b7[.,]?0?0?\s?%/.test(l)?7:0;if(!r)continue;
+    const a=amts(l).filter(n=>n>0&&n!==19&&n!==7);if(!a.length)continue;let v=null;
+    for(const x of a)if(a.some(y=>y!==x&&(Math.abs(x-y*r/(100+r))<.03||Math.abs(x-y*r/100)<.03))){v=x;break}
+    if(v==null&&a.length===1&&(!out.brutto||a[0]<out.brutto*.2))v=a[0];
+    if(v!=null){const k=r===19?'mwst19':'mwst7';if(out[k]==null)out[k]=v}}
+  const nl=lines.find(l=>/netto/i.test(l)&&amts(l).length);if(nl)out.netto=amts(nl)[0];
+  // Firma: erste sinnvolle Zeile oben
+  const skip=/(rechnung|beleg|kassenbon|quittung|bon|tel|fax|www|@|str\.|straße|strasse|ust|steuer|datum|uhr|kasse|filiale|\d{5})/i;
+  const v=lines.slice(0,8).find(l=>{const letters=(l.match(/[a-zäöüß]/gi)||[]).length;return letters>=3&&letters/l.length>.55&&!skip.test(l)});
+  out.firma=v?v.replace(/[^\wäöüÄÖÜß&.,'\- ]/g,'').trim():'';
+  // Art, Kürzel, Kategorie
+  const has=re=>re.test(low);
+  if(has(/(restaurant|caf[eé]|bistro|pizzeria|trattoria|gastst[äa]tte|bewirtung|tisch ?\d|kellner|bedienung|trinkgeld|speisen|getr[äa]nke|cappuccino|espresso|latte|bier|weizen|wein|hauptgericht|vorspeise)/)){out.art='Gastro';out.kuerzel='Gastro';out.kategorie='Bewirtung'}
+  else if(has(/(druckerei|copyshop|kopien|flyer|visitenkarte|plakat|broschüre|druck)/)){out.art='Druckerei';out.kuerzel='Druck';out.kategorie='Druck & Werbung'}
+  else if(has(/(deutsche post|dhl|porto|briefmarke|hermes|dpd|\bgls\b|paket)/)){out.art='Post';out.kuerzel=has(/dhl/)?'DHL':'Post';out.kategorie='Porto & Versand'}
+  else if(has(/(tankstelle|diesel|super e10|super e5|benzin|kraftstoff|\baral\b|\bshell\b|\besso\b|\bjet\b|totalenergies|liter)/)){out.art='Tankstelle';out.kategorie='Fahrzeug & Tanken'}
+  else if(has(/(deutsche bahn|db fernverkehr|fahrkarte|ticket|hotel|übernachtung|taxi)/)){out.kategorie='Reisekosten'}
+  else if(has(/(papier|ordner|toner|druckerpatrone|büro|kugelschreiber|staples|mcpaper)/)){out.kategorie='Büromaterial'}
+  else out.kategorie='Sonstiges';
+  if(!out.kuerzel)out.kuerzel=(out.firma||'').split(' ')[0];
+  out.zahlart=has(/kreditkarte|visa|mastercard|amex/)?'Kreditkarte':has(/\bec\b|girocard|ec-karte|maestro|debit/)?'EC-Karte':has(/paypal/)?'PayPal':has(/überweisung|ueberweisung/)?'Überweisung':has(/\bbar\b|gegeben|rückgeld/)?'Bar':'';
+  const rn=text.match(/(rechnungs?[- ]?(?:nr|nummer)|beleg[- ]?nr|bon[- ]?nr|re[- ]?nr)\.?\s*[:#]?\s*([A-Z0-9][A-Z0-9\-\/]{2,})/i);if(rn)out.rechnungsnr=rn[2];
+  if(/\b(usd|\$)/i.test(text)&&!/eur|€/i.test(text))out.waehrung='USD';
+  return out;
+}
+async function aiRead(c,onp){
+  if(apiKey){const r=await claudeRead(c);if(r.v||r.err==='key')return r;onp&&onp('fallback');const o=await ocrRead(c,onp).catch(()=>({err:'ocr'}));o.claudeErr=r.err;return o}
+  try{return await ocrRead(c,onp)}catch(e){return{err:'ocr'}}
+}
+
+/* ---------- rendering ---------- */
+const inPeriod=r=>period.y==='all'||(yOf(r)===period.y&&(period.q===0||qOf(r)===period.q));
+const pName=()=>period.y==='all'?'Alle':(period.q?'Q'+period.q+'_'+period.y:String(period.y));
+const pTitle=()=>period.y==='all'?'Alle Belege':(period.q?'Q'+period.q+' '+period.y:'Jahr '+period.y);
+function visible(){
+  const s=view.search.trim().toLowerCase();
+  return recs.filter(r=>inPeriod(r)&&(view.f==='all'||(view.f==='new'?!r.exported:!!r.exported))&&(!view.cat||r.category===view.cat)&&
+    (!s||[r.vendor,r.label,r.note,r.invoiceNo,r.category,r.fname,r.occasion,r.guests].join(' ').toLowerCase().includes(s)))
+   .sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
+}
+function render(){
+  const ys=new Set(recs.map(yOf).filter(Boolean));ys.add(NOW.getFullYear());if(period.y!=='all')ys.add(period.y);
+  $('#year').innerHTML=[...ys].sort((a,b)=>b-a).map(y=>'<option value="'+y+'">'+y+'</option>').join('')+'<option value="all">Alle Jahre</option>';
+  $('#year').value=String(period.y);segSet($('#qs'),'q',period.y==='all'?'x':period.q);$('#qs').style.visibility=period.y==='all'?'hidden':'';
+  segSet($('#fs'),'f',view.f);
+  const l=visible(),eu=l.filter(r=>(r.currency||'EUR')==='EUR'),g=eu.reduce((s,r)=>s+(r.gross||0),0),v=eu.reduce((s,r)=>s+vat(r),0),fresh=l.filter(r=>!r.exported).length;
+  $('#sumGross').textContent=eur(g);
+  $('#sumSub').textContent=l.length?(l.length+(l.length===1?' Beleg':' Belege')+' · Netto '+eur(g-v)+' · MwSt '+eur(v)+(fresh?' · '+fresh+' noch nicht exportiert':'')+(eu.length<l.length?' · '+(l.length-eu.length)+' in Fremdwährung nicht summiert':'')):'Keine Belege in '+pTitle();
+  // Monatsskala
+  let months=[];if(period.y!=='all')months=period.q?[0,1,2].map(i=>(period.q-1)*3+i):[...Array(12).keys()];
+  const mt=months.map(m=>eu.filter(r=>+r.date?.slice(5,7)===m+1).reduce((s,r)=>s+(r.gross||0),0)),mx=Math.max(1,...mt),cm=period.y===NOW.getFullYear()?NOW.getMonth():-1;
+  $('#scale').hidden=$('#mlabels').hidden=!months.length;
+  $('#scale').innerHTML=months.map((m,i)=>'<div class="'+(m===cm?'cur':'')+'">'+(period.q?'<span>'+esc(eur(mt[i]))+'</span>':'')+'<i style="height:'+(mt[i]/mx*(period.q?70:90))+'%"></i></div>').join('');
+  $('#mlabels').innerHTML=months.map(m=>'<span>'+MON[m]+'</span>').join('');
+  const cs={};for(const r of eu)cs[r.category||'Sonstiges']=(cs[r.category||'Sonstiges']||0)+(r.gross||0);
+  const ce=Object.entries(cs).sort((a,b)=>b[1]-a[1]).slice(0,6),cmx=Math.max(1,...ce.map(e=>e[1]));
+  $('#cats').innerHTML=ce.map(([k,s])=>'<div class="cat"><em>'+esc(k)+'</em><u><s style="width:'+(s/cmx*100)+'%"></s></u><b>'+esc(eur(s))+'</b></div>').join('');
+  const used=[...new Set(recs.map(r=>r.category).filter(Boolean))].sort();
+  const fc=$('#fcat'),cv=view.cat;fc.innerHTML='<option value="">Alle Kategorien</option>'+used.map(c=>'<option>'+esc(c)+'</option>').join('');fc.value=used.includes(cv)?cv:'';
+  // Liste
+  if(!S){$('#list').innerHTML='<div class="empty">Lade…</div>';return}
+  if(!l.length){$('#list').innerHTML=recs.length?'<div class="empty"><b>Nichts gefunden</b>Anderen Zeitraum oder Filter wählen.</div>':'<div class="empty"><b>Noch keine Belege</b>Tippe unten auf „Beleg fotografieren“. Die App schneidet die Rechnung zu, liest Betrag und Datum aus und speichert sie als PDF.</div>';return}
+  let h='',lastM='';
+  for(const r of l){const m=r.date?MON[+r.date.slice(5,7)-1]+' '+r.date.slice(0,4):'Ohne Datum';if(m!==lastM){h+='<div class="mon">'+m+'</div>';lastM=m}
+    h+='<button class="item" data-id="'+esc(r.id)+'">'+(r.thumb&&r.thumb.startsWith('data:image/')?'<img alt="" src="'+esc(r.thumb)+'">':'<span class="ph"></span>')+
+    '<span><div class="t">'+esc(r.vendor||r.label||'Beleg')+'</div><div class="s">'+esc(deDate(r.date))+' · '+esc(r.category||'')+'</div><div class="s">'+esc(r.fname||'')+'</div></span>'+
+    '<span class="a">'+esc(r.gross!=null?eur(r.gross,r.currency):'–')+(r.exported?'<small class="ok">exportiert</small>':'<small>neu</small>')+'</span></button>'}
+  $('#list').innerHTML=h;
+}
+
+/* ---------- capture + crop ---------- */
+let queue=[],cur=null,qTotal=0,qDone=0;
+function addFiles(fl){fl=[...fl].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|heic|webp)$/i.test(f.name));if(!fl.length)return;queue.push(...fl);qTotal+=fl.length;if(!cur)nextFile()}
+async function nextFile(){
+  const f=queue.shift();if(!f){cur=null;qTotal=qDone=0;show('#crop',false);return}
+  qDone++;busy('Bild wird vorbereitet…');
+  try{const src=await loadImage(f);await new Promise(r=>setTimeout(r,20));const q=detectQuad(src);cur={src,quad:q||fullQuad(src,.03),auto:q,isNew:true};openCrop(q?'':'Rand nicht sicher erkannt – Ecken bitte ziehen')}
+  catch(e){toast('Bild konnte nicht gelesen werden');busy(false);return nextFile()}
+  busy(false);
+}
+let K=1;
+function openCrop(msg){
+  show('#crop',true);$('#cropTitle').textContent=(qTotal>1?'Beleg '+qDone+' von '+qTotal+' · ':'')+'Ecken anpassen';
+  if(msg)toast(msg);requestAnimationFrame(layoutCrop);
+}
+function layoutCrop(){
+  if(!cur||$('#crop').hidden)return;
+  const st=$('#stage'),W=st.clientWidth-56,H=st.clientHeight-56,c=cur.src;K=Math.min(W/c.width,H/c.height);
+  const fw=Math.round(c.width*K),fh=Math.round(c.height*K),fr=$('#frame');fr.style.width=fw+'px';fr.style.height=fh+'px';
+  const cv=$('#cv'),dpr=Math.min(2,devicePixelRatio||1);cv.width=Math.round(fw*dpr);cv.height=Math.round(fh*dpr);cv.getContext('2d').drawImage(c,0,0,cv.width,cv.height);
+  drawQuad();
+}
+function drawQuad(){
+  const q=cur.quad;$('#poly').setAttribute('points',q.map(p=>(p.x*K)+','+(p.y*K)).join(' '));
+  $$('.h').forEach((h,i)=>{h.style.left=q[i].x*K+'px';h.style.top=q[i].y*K+'px'});
+}
+function loupe(p,on){
+  const L=$('#loupe');L.hidden=!on;if(!on)return;const g=L.getContext('2d'),r=30;
+  g.fillStyle='#000';g.fillRect(0,0,240,240);g.drawImage(cur.src,p.x-r,p.y-r,2*r,2*r,0,0,240,240);
+  g.strokeStyle='#ff4f00';g.lineWidth=2;g.beginPath();g.moveTo(120,96);g.lineTo(120,144);g.moveTo(96,120);g.lineTo(144,120);g.stroke();
+  const fx=p.x*K,fy=p.y*K;L.style.left=(fx<140?fx+40:fx-160)+'px';L.style.top=Math.max(-20,fy-170)+'px';
+}
+$$('.h').forEach(h=>{
+  h.addEventListener('pointerdown',e=>{e.preventDefault();h.setPointerCapture(e.pointerId);h.dataset.drag='1';loupe(cur.quad[+h.dataset.i],true)});
+  h.addEventListener('pointermove',e=>{if(!h.dataset.drag)return;const rc=$('#frame').getBoundingClientRect(),p=cur.quad[+h.dataset.i];
+    p.x=Math.max(0,Math.min(cur.src.width,(e.clientX-rc.left)/K));p.y=Math.max(0,Math.min(cur.src.height,(e.clientY-rc.top)/K));drawQuad();loupe(p,true)});
+  const end=()=>{delete h.dataset.drag;loupe(null,false)};h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);
+});
+addEventListener('resize',()=>layoutCrop());
+$('#cropAuto').onclick=()=>{const q=cur.auto||detectQuad(cur.src);if(q){cur.quad=q.map(p=>({...p}));cur.auto=q;drawQuad()}else toast('Kein Belegrand gefunden – bitte Ecken von Hand setzen')};
+$('#cropFull').onclick=()=>{cur.quad=fullQuad(cur.src);drawQuad()};
+$('#cropRot').onclick=()=>{const c=cur.src,o=mk(c.height,c.width),g=o.getContext('2d');g.translate(o.width,0);g.rotate(Math.PI/2);g.drawImage(c,0,0);
+  const tr=p=>({x:c.height-p.y,y:p.x});cur.quad=order(cur.quad.map(tr));if(cur.auto)cur.auto=order(cur.auto.map(tr));cur.src=o;layoutCrop()};
+$('#cropBack').onclick=()=>{show('#crop',false);cur=null;nextFile()};
+$('#cropNext').onclick=async()=>{busy('Beleg wird entzerrt…');await new Promise(r=>setTimeout(r,20));
+  try{cur.warp=warp(cur.src,order(cur.quad));cur.mode=settings.mode||'doc';cur.src=null;show('#crop',false);openEdit(null)}catch(e){toast('Entzerren fehlgeschlagen')}busy(false)};
+
+/* ---------- edit / review ---------- */
+let editing=null,touched=new Set(),aiTok=0;
+const F=()=>$('#edForm').elements;
+$('#edForm [name=category]').innerHTML=CATS.map(c=>'<option>'+esc(c)+'</option>').join('');
+$('#edForm [name=payment]').innerHTML=PAY.map(p=>'<option value="'+esc(p)+'">'+esc(p||'–')+'</option>').join('');
+function fill(r){const f=F();for(const k of ['vendor','label','date','category','payment','invoiceNo','currency','occasion','guests','note'])f[k].value=r[k]??'';for(const k of ['gross','vat19','vat7','net'])f[k].value=nIn(r[k]);if(!f.category.value)f.category.value='Sonstiges'}
+function readForm(){const f=F(),r={};for(const k of ['vendor','date','category','payment','invoiceNo','occasion','guests','note'])r[k]=f[k].value.trim();r.label=cleanLabel(f.label.value)||'Beleg';r.currency=(f.currency.value.trim()||'EUR').toUpperCase();for(const k of ['gross','vat19','vat7','net'])r[k]=pn(f[k].value);return r}
+function updName(){
+  const r=readForm(),id=editing?editing.id:null;$('#edName').innerHTML='<small>Dateiname</small>'+esc(makeName(r.label,r.date,id));
+  const gas=r.label==='Gastro'||r.category==='Bewirtung';$$('.gas').forEach(e=>e.hidden=!gas);
+  const dup=recs.find(o=>o.id!==id&&r.gross!=null&&o.gross===r.gross&&o.date===r.date&&cleanLabel(o.label)===r.label);
+  $('#edDup').hidden=!dup;if(dup)$('#edDup').textContent='Möglicher Doppelbeleg: '+dup.fname+' hat dasselbe Datum und denselben Betrag.';
+}
+$('#edForm').addEventListener('input',e=>{touched.add(e.target.name);updName()});
+$('#edForm').addEventListener('submit',e=>e.preventDefault());
+async function openEdit(r){
+  editing=r;touched=new Set();show('#edit',true);$('#edDup').hidden=true;$('#edActs').hidden=!r;$('#edFilter').hidden=!!r;
+  $('#edTitle').textContent=r?'Beleg bearbeiten':'Neuer Beleg';$('#edSave').textContent='Speichern';
+  if(r){fill(r);$('#edAi').className='ai';$('#edAi').textContent=r.exported?'Exportiert am '+deDate(r.exported):'Noch nicht exportiert';$('#edImg').src=r.thumb||'';fileURL(r.img).then(u=>{if(u&&editing===r)$('#edImg').src=u});$('#edReset').hidden=!r.exported;updName();return}
+  fill({date:'',category:'Sonstiges',currency:'EUR'});segSet($('#edFilter'),'m',cur.mode);renderPrev();updName();
+  const tok=++aiTok;$('#edAi').className='ai on';$('#edAi').textContent=apiKey?'Claude liest den Beleg…':'Texterkennung läuft…';
+  const res=await aiRead(cur.warp,(st,pr)=>{if(tok!==aiTok)return;$('#edAi').textContent=st==='fallback'?'Claude nicht erreichbar – Texterkennung läuft…':/load|init/i.test(st)?'Texterkennung wird geladen (nur beim ersten Mal)…':st==='recognizing text'?'Text wird erkannt… '+Math.round((pr||0)*100)+' %':$('#edAi').textContent});if(tok!==aiTok||!cur)return;
+  $('#edAi').className='ai';
+  if(res.v){const v=res.v||{},f=F(),set=(k,val)=>{if(!touched.has(k)&&val!=null&&val!=='')f[k].value=val};
+    set('vendor',v.firma);set('date',/^\d{4}-\d\d-\d\d$/.test(v.datum||'')?v.datum:'');
+    set('label',cleanLabel(ruleLabel((v.firma||'')+' '+(v.art||''))||v.kuerzel||v.firma));
+    set('category',CATS.includes(v.kategorie)?v.kategorie:'');set('payment',PAY.includes(v.zahlart)?v.zahlart:'');
+    for(const[k,a]of[['gross','brutto'],['vat19','mwst19'],['vat7','mwst7'],['net','netto']]){const n=pn(v[a]);if(n!=null)set(k,nIn(n))}
+    set('currency',/^[A-Za-z]{3}$/.test(v.waehrung||'')?v.waehrung.toUpperCase():'');set('invoiceNo',v.rechnungsnr);set('note',v.notiz);
+    $('#edAi').textContent=v.ist_beleg===false?'Auf dem Foto wurde kein Beleg erkannt – bitte prüfen.':res.src==='claude'?'Von Claude ausgelesen – bitte kurz prüfen und speichern.':'Per Texterkennung vorausgefüllt – bitte Betrag, Datum und Firma prüfen.'+(res.claudeErr?' (Claude war nicht erreichbar.)':'');updName()}
+  else $('#edAi').textContent={key:'Claude-API-Schlüssel ungültig – in den Einstellungen prüfen. Bitte Felder ausfüllen.',ocr:'Texterkennung fehlgeschlagen – bitte Felder ausfüllen.'}[res.err]||'Auslesen fehlgeschlagen – bitte Felder ausfüllen.';
+}
+function renderPrev(){cur.final=enhance(cur.warp,cur.mode);$('#edImg').src=scaleTo(cur.final,1200).toDataURL('image/jpeg',.8)}
+$('#edFilter').onclick=e=>{const m=e.target.dataset.m;if(!m||!cur)return;cur.mode=m;segSet($('#edFilter'),'m',m);busy('Filter…');setTimeout(()=>{renderPrev();busy(false)},20)};
+$('#edBack').onclick=async()=>{if(!editing&&!await ask('Diesen Beleg verwerfen?','Verwerfen'))return;aiTok++;show('#edit',false);const wasNew=!editing;editing=null;if(wasNew){cur=null;nextFile()}};
+$('#edSave').onclick=async()=>{
+  const r=readForm();if(!r.date&&!await ask('Kein Datum eingetragen. Trotzdem speichern?','Speichern'))return;
+  busy('Speichere…');
+  try{
+    if(editing){const n={...editing,...r};n.fname=makeName(r.label,r.date,editing.id);await saveRec(n);toast('Gespeichert: '+n.fname)}
+    else{
+      const fin=cur.final||enhance(cur.warp,cur.mode),jpg=await toBlob(fin,.85),pdf=await makePDF([{blob:jpg,w:fin.width,h:fin.height}]);
+      const th=scaleTo(fin,180).toDataURL('image/jpeg',.6),img=await putFile(jpg),pf=await putFile(pdf);
+      const n={...r,id:rid(),created:Date.now(),fname:makeName(r.label,r.date,null),img,pdf:pf,w:fin.width,h:fin.height,thumb:th,exported:null};
+      await saveRec(n);toast('Gespeichert als '+n.fname);cur=null;
+    }
+    show('#edit',false);const wasNew=!editing;editing=null;busy(false);if(wasNew)nextFile();
+  }catch(e){busy(false);toast(e&&e.code==='quota_exceeded'?'Speicher voll – bitte alte Belege exportieren und löschen':'Speichern fehlgeschlagen – bitte erneut versuchen')}
+};
+$('#edShare').onclick=async()=>{const r=editing;const b=await recPdf(r);if(!b)return toast('PDF nicht gefunden');const res=await shareFiles([{name:r.fname,blob:b}],r.fname,'');if(res==='unsupported'){saveFile(r.fname,b);toast('Teilen nicht möglich – PDF wird heruntergeladen')}};
+$('#edPdf').onclick=async()=>{const r=editing;busy('PDF wird vorbereitet…');const b=await recPdf(r);busy(false);if(b)saveFile(r.fname,b);else toast('PDF nicht gefunden')};
+$('#edReset').onclick=async()=>{const r={...editing,exported:null};await saveRec(r);editing=r;$('#edReset').hidden=true;$('#edAi').textContent='Noch nicht exportiert'};
+$('#edDel').onclick=async()=>{
+  const r=editing;if(!await ask('„'+r.fname+'“ löschen?','Löschen'))return;show('#edit',false);editing=null;
+  try{await delRec(r)}catch(e){toast('Löschen fehlgeschlagen');return}
+  const t=setTimeout(()=>{delFile(r.img);delFile(r.pdf)},12000);
+  toast('Beleg gelöscht','Rückgängig',()=>{clearTimeout(t);saveRec(r)},11000);
+};
+$('#list').onclick=e=>{const b=e.target.closest('.item');if(!b)return;const r=recs.find(x=>x.id===b.dataset.id);if(r)openEdit(r)};
+
+/* ---------- export ---------- */
+function expList(){let l=recs.filter(inPeriod);if($('#exNew').checked)l=l.filter(r=>!r.exported);return l.sort((a,b)=>(a.date||'').localeCompare(b.date||''))}
+function expInfo(){const l=expList(),g=l.filter(r=>(r.currency||'EUR')==='EUR').reduce((s,r)=>s+(r.gross||0),0);$('#exHead').textContent=pTitle();
+  $('#exInfo').textContent=l.length?l.length+(l.length===1?' Beleg':' Belege')+' · '+eur(g)+' brutto':'Keine Belege für diese Auswahl.';
+  $('#exMailInfo').textContent=settings.email?'Öffnet dein Mail-Programm mit Empfänger '+settings.email+', Betreff und Übersicht. Anhänge kann ein Mail-Link nicht mitgeben. Für Belege als Anhang tippe oben auf „Senden“ und wähle dort deine Mail-App.':'Trage in den Einstellungen eine Empfänger-Adresse ein (z. B. dein Steuerbüro).';
+  $('#exMail').disabled=$('#exCopy').disabled=!settings.email;
+  $('#exShareInfo').textContent=navigator.share?'Schickt alle PDFs'+($('#exCsv').checked?' und die Übersicht':'')+' direkt als Anhang. Danach Mail-App wählen'+(settings.email?' und an '+settings.email+' senden.':'.'):'Dein Browser kann keine Dateien teilen. Nutze „ZIP herunterladen“.';}
+$('#openExp').onclick=()=>{expInfo();show('#exp',true)};
+$('#exBack').onclick=()=>show('#exp',false);
+$('#exNew').onchange=expInfo;$('#exCsv').onchange=expInfo;
+async function markDone(l){if(!$('#exMark').checked)return;const d=today();for(const r of l)if(!r.exported)await saveRec({...r,exported:d})}
+async function collect(l){const out=[];let miss=0;for(let i=0;i<l.length;i++){busy('Belege werden gesammelt… '+(i+1)+'/'+l.length);const b=await recPdf(l[i]);if(b)out.push({name:l[i].fname,blob:b});else miss++}return{out,miss}}
+$('#exZip').onclick=async()=>{
+  const l=expList();if(!l.length)return toast('Keine Belege für diese Auswahl');
+  try{const{out,miss}=await collect(l);
+    if($('#exCsv').checked)out.push({name:'Uebersicht_'+pName()+'.csv',blob:new Blob([csv(l)],{type:'text/csv'})});
+    if($('#exAll').checked){busy('Sammel-PDF…');const s=await sammel(l);if(s)out.push({name:'Alle_Belege_'+pName()+'.pdf',blob:s})}
+    busy('ZIP wird erstellt…');const z=await makeZip(out);busy(false);
+    if(await saveFile('Belege_'+pName()+'.zip',z)){await markDone(l);toast(miss?miss+' Beleg(e) ohne Datei – nur in der CSV':'Export fertig');expInfo()}
+  }catch(e){busy(false);toast('Export fehlgeschlagen')}
+};
+$('#exPdf').onclick=async()=>{const l=expList();if(!l.length)return toast('Keine Belege für diese Auswahl');busy('Sammel-PDF…');const s=await sammel(l);busy(false);if(!s)return toast('Keine Bilder gefunden');if(await saveFile('Alle_Belege_'+pName()+'.pdf',s)){await markDone(l);expInfo()}};
+$('#exCsvB').onclick=async()=>{const l=expList();if(!l.length)return toast('Keine Belege für diese Auswahl');await saveFile('Uebersicht_'+pName()+'.csv',new Blob([csv(l)],{type:'text/csv'}))};
+$('#exShare').onclick=async()=>{
+  const l=expList();if(!l.length)return toast('Keine Belege für diese Auswahl');
+  try{const{out,miss}=await collect(l);
+    if($('#exCsv').checked)out.push({name:'Uebersicht_'+pName()+'.csv',blob:new Blob([csv(l)],{type:'text/csv'})});
+    if($('#exAll').checked){busy('Sammel-PDF…');const s=await sammel(l);if(s)out.push({name:'Alle_Belege_'+pName()+'.pdf',blob:s})}
+    busy(false);
+    const subj=(settings.subject||'Belege {zeitraum}').replace('{zeitraum}',pTitle());
+    const res=await shareFiles(out,subj,mailText(l));
+    if(res==='ok'){await markDone(l);toast(miss?miss+' Beleg(e) ohne Datei':'Gesendet bzw. geteilt');expInfo()}
+    else if(res==='unsupported'){toast('Teilen von Dateien geht hier nicht – ZIP wird heruntergeladen');$('#exZip').click()}
+    else if(res==='error')toast('Teilen fehlgeschlagen – bitte ZIP herunterladen');
+  }catch(e){busy(false);toast('Export fehlgeschlagen')}
+};
+function mailText(l){const eu=l.filter(r=>(r.currency||'EUR')==='EUR');return 'Hallo,\n\nanbei die Belege für '+pTitle()+' ('+l.length+' Stück, '+eur(eu.reduce((s,r)=>s+(r.gross||0),0))+' brutto).\n\n'+
+  l.map(r=>deDate(r.date)+'  '+r.fname+'  '+(r.gross!=null?eur(r.gross,r.currency):'')).join('\n')+'\n\nViele Grüße'}
+$('#exMail').onclick=()=>{const l=expList();if(!l.length)return toast('Keine Belege für diese Auswahl');
+  const subj=(settings.subject||'Belege {zeitraum}').replace('{zeitraum}',pTitle());let body=mailText(l);if(body.length>1600)body=body.slice(0,1600)+'\n…';
+  location.href='mailto:'+encodeURIComponent(settings.email)+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body)};
+$('#exCopy').onclick=async()=>{try{await navigator.clipboard.writeText(settings.email);toast('Adresse kopiert')}catch(e){toast(settings.email)}};
+
+/* ---------- settings ---------- */
+$('#openSet').onclick=async()=>{$('#sEmail').value=settings.email||'';$('#sSubj').value=settings.subject||'';$('#sRules').value=settings.rules||'';$('#sKey').value=apiKey;segSet($('#sMode'),'m',settings.mode||'doc');
+  let est='';try{const e=await navigator.storage.estimate();est=' · belegt '+(e.usage/1048576).toFixed(1)+' MB'}catch(e){}
+  $('#sStat').textContent=recs.length+' Belege auf diesem Gerät'+est+' · Speicher '+(S&&S.persist?'dauerhaft geschützt':'kann vom Browser bei Platzmangel geleert werden – App installieren und Sicherungen machen')+' · Auslesen: '+(apiKey?'Claude-API':'Texterkennung auf dem Gerät');show('#set',true)};
+$('#sMode').onclick=e=>{if(e.target.dataset.m)segSet($('#sMode'),'m',e.target.dataset.m)};
+$('#setBack').onclick=()=>show('#set',false);
+$('#setSave').onclick=async()=>{const em=$('#sEmail').value.trim();if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return toast('E-Mail-Adresse prüfen');
+  settings={...settings,email:em,subject:$('#sSubj').value.trim()||'Belege {zeitraum}',rules:$('#sRules').value,mode:($('#sMode [aria-pressed=true]')||{dataset:{m:'doc'}}).dataset.m};
+  apiKey=$('#sKey').value.trim();
+  try{await saveSettings();toast('Einstellungen gesichert')}catch(e){toast('Konnte nicht sichern')}show('#set',false)};
+
+/* ---------- main bindings ---------- */
+$('#btnCam').onclick=()=>$('#cam').click();$('#btnGal').onclick=()=>$('#gal').click();
+$('#cam').onchange=e=>{addFiles(e.target.files);e.target.value=''};$('#gal').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+$('#year').onchange=e=>{const v=e.target.value;period.y=v==='all'?'all':+v;if(period.y!=='all'&&period.q===undefined)period.q=0;render()};
+$('#qs').onclick=e=>{const q=e.target.dataset.q;if(q==null)return;period.q=+q;render()};
+$('#fs').onclick=e=>{const f=e.target.dataset.f;if(!f)return;view.f=f;render()};
+$('#fcat').onchange=e=>{view.cat=e.target.value;render()};
+$('#q').oninput=e=>{view.search=e.target.value;render()};
+document.addEventListener('dragover',e=>e.preventDefault());document.addEventListener('drop',e=>{e.preventDefault();addFiles(e.dataTransfer.files)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#ask').hidden)$('#askNo').click();else if(!$('#set').hidden)show('#set',false);else if(!$('#exp').hidden)show('#exp',false)}});
+/* ---------- Datensicherung ---------- */
+const b64=blob=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(blob)});
+$('#bkOut').onclick=async()=>{busy('Sicherung wird erstellt…');try{const out={app:'belege',v:1,created:new Date().toISOString(),settings:plain(settings),recs:[]};
+  for(const r of recs){out.recs.push({...r,imgData:await getFile(r.img).then(b=>b?b64(b):null)})}
+  busy(false);const blob=new Blob([JSON.stringify(out)],{type:'application/json'}),name='Belege-Sicherung-'+today()+'.json';
+  const res=await shareFiles([{name,blob}],name,'');if(res!=='ok'&&res!=='abort')saveFile(name,blob);}catch(e){busy(false);toast('Sicherung fehlgeschlagen')}};
+$('#bkIn').onclick=()=>$('#bkFile').click();
+$('#bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());if(d.app!=='belege'||!Array.isArray(d.recs))throw 0;
+    if(!await ask(d.recs.length+' Belege aus der Sicherung laden? Vorhandene Belege bleiben erhalten.','Laden'))return;
+    let n=0;for(const r of d.recs){busy('Lade '+(++n)+'/'+d.recs.length);if(recs.some(x=>x.id===r.id))continue;const{imgData,...rec}=r;
+      if(imgData){const blob=await (await fetch(imgData)).blob();rec.img=await putFile(blob);rec.pdf=await putFile(await makePDF([{blob,w:rec.w,h:rec.h}]))}
+      else{rec.img=null;rec.pdf=null}
+      await saveRec(rec)}
+    if(d.settings&&!settings.email)settings={...settings,...d.settings,mode:d.settings.mode||settings.mode};await saveSettings();
+    busy(false);toast('Sicherung geladen');show('#set',false)}catch(err){busy(false);toast('Datei ist keine gültige Sicherung')}};
+
+/* ---------- PWA: Offline + Installation ---------- */
+if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let deferred=null;const instOff=()=>{try{return localStorage.getItem('instX')==='1'}catch(e){return false}};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(standalone||instOff())return;$('#instT').textContent='Leg die App auf deinen Startbildschirm. Sie startet dann im Vollbild und funktioniert auch offline.';$('#instB').hidden=false;$('#inst').hidden=false});
+$('#instB').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$('#inst').hidden=true};
+$('#instX').onclick=()=>{$('#inst').hidden=true;try{localStorage.setItem('instX','1')}catch(e){}};
+addEventListener('appinstalled',()=>{$('#inst').hidden=true});
+if(!standalone&&!instOff()&&/iphone|ipad|ipod/i.test(navigator.userAgent)){$('#instT').textContent='In Safari unten auf das Teilen-Symbol tippen (Quadrat mit Pfeil), dann „Zum Home-Bildschirm“. Danach die App immer über das Symbol starten – nur dort bleiben deine Belege dauerhaft gespeichert.';$('#inst').hidden=false}
+
+render();
+initStore().catch(()=>{S=S||{local:true};storeLabel();render()});
+window.__t={detectQuad,warp,enhance,makePDF,makeZip,csv,cleanLabel,ruleLabel,makeName};
+}
+</script>
+</body>
+</html>
